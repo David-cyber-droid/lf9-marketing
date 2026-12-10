@@ -670,12 +670,17 @@ function modById(t,id){ for(var i=0;i<t.modules.length;i++) if(t.modules[i].id==
 function tkey(t,m,i){ return t.id+"/"+m.id+"/"+i; }
 function modStats(t,m){ var n=m.tasks.length,done=0,solved=0; for(var i=0;i<n;i++){var s=S[tkey(t,m,i)]; if(s){done++; if(s==="solved")solved++;}} return {n:n,done:done,solved:solved}; }
 function topicStats(t,level){ var n=0,done=0,solved=0; t.modules.forEach(function(m){ if(level&&m.level!==level)return; var s=modStats(t,m); n+=s.n; done+=s.done; solved+=s.solved;}); return {n:n,done:done,solved:solved}; }
-function advUnlocked(t){ var s=topicStats(t,"basic"); return s.n>0 && s.done===s.n; }
+var TEACHER=false; try{ TEACHER=localStorage.getItem(KEY+"-lk")==="1"; }catch(e){}
+function advUnlocked(t){ if(TEACHER) return true; var s=topicStats(t,"basic"); return s.n>0 && s.done===s.n; }
 
 /* ---------- Ansichten ---------- */
 function render(){
-  var h=location.hash.replace(/^#/,"").split("/");
+  var raw=location.hash.replace(/^#/,"");
+  if(raw==="lehrkraft-ik11b"){ TEACHER=true; try{localStorage.setItem(KEY+"-lk","1");}catch(e){} history.replaceState(null,"",location.pathname); raw=""; }
+  if(raw==="lehrkraft-aus"){ TEACHER=false; try{localStorage.removeItem(KEY+"-lk");}catch(e){} history.replaceState(null,"",location.pathname); raw=""; }
+  var h=raw.split("/");
   var main=$("main"); main.innerHTML=""; window.scrollTo(0,0);
+  if(TEACHER){ var bn=el("div",{cls:"card small"},"<b>Lehrkraft-Modus:</b> Alle Module sind freigeschaltet (nur auf diesem Gerät). "); var bx=el("button",{cls:"b ghost"},"Lehrkraft-Modus beenden"); bx.onclick=function(){ location.hash="lehrkraft-aus"; }; bn.appendChild(bx); main.appendChild(bn); }
   if(h[0]==="t"&&topicById(h[1])&&topicById(h[1]).modules) return viewTopic(main,topicById(h[1]));
   if(h[0]==="m"&&topicById(h[1])){ var t=topicById(h[1]); var m=t.modules&&modById(t,h[2]); if(m){ if(m.level==="adv"&&!advUnlocked(t)) return viewTopic(main,t); return viewModule(main,t,m);} }
   viewStart(main);
